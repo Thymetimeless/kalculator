@@ -30,7 +30,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +55,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -163,12 +167,14 @@ fun AddScreen(s: UiState, vm: AppViewModel) {
                     }
                     OutlinedTextField(note, { note = it.take(1000) }, Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(16.dp),
                         label = { Text("Description (optional)") }, placeholder = { Text("Less rice, no sugar, shared with a friend") })
-                    GradientButton("✨ Analyze", enabled = !busy && a.photos.isNotEmpty()) { vm.analyze(note) }
+                    FoodFactsSwitch(s.checkFoodFacts, "Needs a description.", vm::setCheckFoodFacts)
+                GradientButton("✨ Analyze", enabled = !busy && a.photos.isNotEmpty()) { vm.analyze(note) }
                 }
                 "describe" -> ModeCard("✍️", "Describe a meal", p.violetBg) {
                     OutlinedTextField(note, { note = it.take(1000) }, Modifier.fillMaxWidth(), minLines = 3, shape = RoundedCornerShape(16.dp),
                         label = { Text("What did you eat?") }, placeholder = { Text("2 fried eggs on rice and an iced latte") })
-                    GradientButton("✨ Estimate", enabled = !busy && note.isNotBlank()) { vm.analyze(note) }
+                    FoodFactsSwitch(s.checkFoodFacts, "Uses their values for packaged food.", vm::setCheckFoodFacts)
+                GradientButton("✨ Estimate", enabled = !busy && note.isNotBlank()) { vm.analyze(note) }
                 }
                 "label" -> ModeCard("📄", "Nutrition label", p.carbsBg) {
                     Text("Photograph the nutrition table straight on. The AI reads the values for you to check.", color = p.muted, fontSize = 13.sp)
@@ -415,6 +421,22 @@ fun ReviewScreen(s: UiState, vm: AppViewModel) {
             confirmButton = { TextButton({ confirmDelete = false; vm.deleteEditing() }) { Text("Delete", color = p.danger) } },
             dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel") } },
         )
+    }
+}
+
+/** Whether a described meal is also looked up in Open Food Facts. Off until the user turns it on. */
+@Composable
+private fun FoodFactsSwitch(on: Boolean, hint: String, onChange: (Boolean) -> Unit) {
+    val p = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = on, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text("Search Open Food Facts", color = p.text, fontWeight = FontWeight.Bold)
+            Text(hint, color = p.muted, fontSize = 12.sp)
+        }
+        Switch(checked = on, onCheckedChange = null)
     }
 }
 

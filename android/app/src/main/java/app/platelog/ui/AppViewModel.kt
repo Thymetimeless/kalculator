@@ -94,6 +94,7 @@ data class UiState(
     val updateStatus: String? = null, // result of the last "Check for updates"
     val server: String = "",
     val channel: String = "",
+    val checkFoodFacts: Boolean = false, // look described meals up in Open Food Facts
     val add: AddState = AddState(),
     val offUser: String? = null, // the saved Open Food Facts username (never the password)
 )
@@ -111,10 +112,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(UiState(version = Installer.installedVersionName(app), update = Updates.available(app), offUser = OffAccountStore(prefs).get()?.user))
     val state: StateFlow<UiState> = _state
 
-    private fun blank() = UiState(screen = Screen.Login, version = _state.value.version, server = api.server, channel = Updates.channel(getApplication()))
+    private fun blank() = UiState(screen = Screen.Login, version = _state.value.version, server = api.server, channel = Updates.channel(getApplication()),
+        checkFoodFacts = _state.value.checkFoodFacts)
 
     init {
-        _state.update { it.copy(server = api.server, channel = Updates.channel(app)) }
+        _state.update { it.copy(server = api.server, channel = Updates.channel(app), checkFoodFacts = prefs.getBoolean(CHECK_OFF, false)) }
         Diary.onSignedOut = { _state.update { it.copy(screen = Screen.Login, loginError = SESSION_ENDED) } }
         if (api.hasSession) {
             _state.update { it.copy(screen = Screen.Today, username = prefs.getString(USER, null)) }
@@ -238,6 +240,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return null
     }
 
+    fun setCheckFoodFacts(on: Boolean) {
+        prefs.edit().putBoolean(CHECK_OFF, on).apply()
+        _state.update { it.copy(checkFoodFacts = on) }
+    }
+
     fun open(screen: Screen) = _state.update { it.copy(screen = screen) }
 
     fun saveGoals(g: Goals) {
@@ -280,7 +287,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } else {
                 // With a description, look each food up in Open Food Facts too (the first few, to spare requests).
                 var items = est.items
-                if (note.isNotBlank()) {
+                if (note.isNotBlank() && _state.value.checkFoodFacts) {
                     setAdd { it.copy(working = "Checking Open Food Facts") }
                     items = items.mapIndexed { i, item -> if (i < 3) checkOff(note.trim(), item) else item }
                 }
@@ -553,6 +560,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         const val MAX_PHOTOS = 3
         private const val USER = "username"
+        private const val CHECK_OFF = "check_food_facts"
         /** A number as recorded, not rounded to whole units: 0.1 stays 0.1, 54.0 shows as 54 (at most 2 decimals). */
         fun fmt(v: Double): String =
             if (!v.isFinite()) "0" else java.math.BigDecimal.valueOf(v).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
