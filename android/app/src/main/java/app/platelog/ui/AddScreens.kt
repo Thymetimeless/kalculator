@@ -370,7 +370,7 @@ fun ReviewScreen(s: UiState, vm: AppViewModel) {
                 TextBox("Food", d.name, Modifier.fillMaxWidth()) { d.name = it.take(80) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val item = d.toItem()
-                    val fav = s.today.favorites.any { it.name == item.name && Math.round(it.nutrients.kcal) == Math.round(item.nutrients.kcal) }
+                    val fav = s.today.favorites.any { it.name == item.name && Math.round(it.nutrients.kcal) == Math.round(item.nutrients.kcal / (item.servings?.takeIf { n -> n > 0 } ?: 1.0)) }
                     TextButton({ vm.setFavorite(item, !fav, a.source) }, enabled = item.name.isNotBlank()) {
                         Text(if (fav) "★" else "☆", fontSize = 22.sp, color = if (fav) p.accent else p.muted,
                             modifier = Modifier.semantics { contentDescription = if (fav) "Remove from favorites" else "Save to favorites" })

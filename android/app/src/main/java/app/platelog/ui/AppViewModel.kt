@@ -28,6 +28,7 @@ import app.platelog.data.OffResult
 import app.platelog.data.MealEstimate
 import app.platelog.data.Product
 import app.platelog.data.Weight
+import app.platelog.data.withServings
 import app.platelog.update.Installer
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -470,7 +471,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setFavorite(item: FoodItem, on: Boolean, source: String) = change {
         if (on) repo.addFavorite(Favorite(UUID.randomUUID().toString(), item.name.ifBlank { "Food" }, item.grams.takeIf { it > 0 }, item.nutrients, source, item.offCode, item.servings))
-        else repo.removeFavorite(item.name, item.nutrients.kcal)
+        else repo.removeFavorite(item.name, item.nutrients.kcal / (item.servings?.takeIf { it > 0 } ?: 1.0))
     }
 
     // ---------- editing a logged entry ----------
@@ -535,6 +536,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         _state.update { it.copy(screen = Screen.Today, add = AddState()) }
     }
+
+    /** + and - on a diary row: one unit more or less, the values scaled with it. */
+    fun setUnits(e: Entry, to: Double) = change { repo.updateEntry(e.withServings(to)) }
 
     fun setWater(glasses: Int) = change { repo.setWater(_state.value.today.day.toString(), glasses) }
     fun deleteEntry(id: String) = change { repo.deleteEntry(id) }

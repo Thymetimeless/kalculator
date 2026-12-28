@@ -3,6 +3,8 @@ package app.platelog
 import app.platelog.data.Entry
 import app.platelog.data.FoodItem
 import app.platelog.data.Nutrients
+import app.platelog.data.oneUnit
+import app.platelog.data.withServings
 import app.platelog.ui.Draft
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -36,6 +38,15 @@ class DraftTest {
         assertEquals(240.0, d.toItem().nutrients.kcal, 0.0)
         assertEquals(18.0, d.toItem().nutrients.sugar!!, 0.0)
         assertEquals(60.0, d.toItem().grams, 0.0)
+    }
+
+    @Test fun loggingAgainOffersOneUnit() {
+        val two = Entry("a", "2026-12-26", "12:00", "Egg", 100.0, Nutrients(140.0, 12.0, 2.0, 10.0), "manual", servings = 2.0)
+        val one = two.oneUnit()
+        assertEquals(70.0, one.nutrients.kcal, 0.0)
+        assertEquals(50.0, one.grams!!, 0.0)
+        assertEquals(1.0, one.servings!!, 0.0)
+        assertEquals(210.0, two.withServings(3.0).nutrients.kcal, 0.001)
     }
 
     @Test fun servingsAreStoredWithTheEntry() {

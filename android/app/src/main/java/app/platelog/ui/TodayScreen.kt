@@ -81,7 +81,7 @@ fun TodayScreen(s: UiState, vm: AppViewModel) {
         if (t.entries.isEmpty()) item {
             Text("Nothing logged yet. Tap + to add a photo, a barcode or a description.", color = p.muted)
         }
-        items(t.entries, key = { it.id }) { e -> FoodRow(e) { vm.edit(e) } }
+        items(t.entries, key = { it.id }) { e -> FoodRow(e, onUnits = { vm.setUnits(e, it) }) { vm.edit(e) } }
     }
         Box(
             Modifier.align(Alignment.BottomEnd).padding(20.dp).size(56.dp)
@@ -255,9 +255,14 @@ private fun WaterCard(glasses: Int, goal: Int, onSet: (Int) -> Unit) {
     }
 }
 
+/**
+ * One logged food. With [onUnits] (the day's list), a food counted in units shows - and + on the right and its
+ * calories under the name; otherwise the calories are on the right.
+ */
 @Composable
-internal fun FoodRow(e: Entry, onClick: () -> Unit) {
+internal fun FoodRow(e: Entry, onUnits: ((Double) -> Unit)? = null, onClick: () -> Unit) {
     val p = LocalPalette.current
+    val units = e.servings.takeIf { onUnits != null }
     Row(
         Modifier.fillMaxWidth().clip(Card).background(p.card).clickable(onClickLabel = "Edit", onClick = onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -265,11 +270,31 @@ internal fun FoodRow(e: Entry, onClick: () -> Unit) {
         Text(e.time, color = p.muted, fontSize = 13.sp, modifier = Modifier.width(48.dp))
         Column(Modifier.weight(1f)) {
             Text(e.name, fontWeight = FontWeight.Bold, color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (units != null) Text("${AppViewModel.fmt(e.nutrients.kcal)} kcal", fontWeight = FontWeight.ExtraBold, color = p.accent)
             val n = e.nutrients
             // Non-breaking spaces keep each "Fat 42 g" together when the line wraps.
-            Text("Protein ${AppViewModel.fmt(n.protein)} g · Carbs ${AppViewModel.fmt(n.carbs)} g · Fat ${AppViewModel.fmt(n.fat)} g" + (e.servings?.let { " · ${amountText(null, it)}" } ?: ""),
-                color = p.muted, fontSize = 12.sp)
+            Text("Protein ${AppViewModel.fmt(n.protein)} g · Carbs ${AppViewModel.fmt(n.carbs)} g · Fat ${AppViewModel.fmt(n.fat)} g" +
+                (e.servings?.takeIf { units == null }?.let { " · ${amountText(null, it)}" } ?: ""), color = p.muted, fontSize = 12.sp)
         }
-        Text("${AppViewModel.fmt(e.nutrients.kcal)} kcal", fontWeight = FontWeight.ExtraBold, color = p.accent)
+        if (units != null && onUnits != null) {
+            UnitButton("−", "One unit less of ${e.name}", enabled = units > 1) { onUnits(units - 1) }
+            Column(Modifier.width(36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(AppViewModel.fmt(units), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = p.text, maxLines = 1)
+                Text(if (units > 1) "units" else "unit", fontSize = 11.sp, color = p.muted, maxLines = 1)
+            }
+            UnitButton("+", "One unit more of ${e.name}", enabled = true) { onUnits(units + 1) }
+        } else {
+            Text("${AppViewModel.fmt(e.nutrients.kcal)} kcal", fontWeight = FontWeight.ExtraBold, color = p.accent)
+        }
     }
+}
+
+@Composable
+private fun UnitButton(sign: String, label: String, enabled: Boolean, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).background(p.peachBg).clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.35f).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Text(sign, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = p.accent) }
 }

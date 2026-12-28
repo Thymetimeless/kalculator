@@ -86,16 +86,17 @@ class Repo(private val disk: Disk, private val remote: Remote, private val onSig
     }
 
     // ---------- favorites, recent foods and weight (same documents as the web app) ----------
-    fun favorites(): List<Favorite> = synchronized(lock) { kv.optJSONArray("favorites").objects().mapNotNull(Favorite::from) }
+    fun favorites(): List<Favorite> = synchronized(lock) { kv.optJSONArray("favorites").objects().mapNotNull(Favorite::from).map { it.oneUnit() } }
 
     /** Foods logged before, newest first, one per name and calories (the web app's sameFood rule). */
     fun recentFoods(limit: Int = 30): List<Entry> =
         entries().sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.time })
-            .distinctBy { it.name to Math.round(it.nutrients.kcal) }.take(limit)
+            .map { it.oneUnit() }.distinctBy { it.name to Math.round(it.nutrients.kcal) }.take(limit)
 
     fun isFavorite(name: String, kcal: Double) = favorites().any { it.name == name && Math.round(it.nutrients.kcal) == Math.round(kcal) }
 
-    fun addFavorite(f: Favorite) {
+    fun addFavorite(favorite: Favorite) {
+        val f = favorite.oneUnit()
         if (isFavorite(f.name, f.nutrients.kcal)) return
         putList("favorites", listOf(f.toJson()) + favorites().map { it.toJson() })
     }

@@ -88,6 +88,22 @@ data class Goals(val kcal: Int = 2000, val carbs: Int = 210, val protein: Int = 
     }
 }
 
+/** The same food with [to] units. Only for entries counted in units. */
+fun Entry.withServings(to: Double): Entry {
+    val from = servings ?: return this
+    if (to <= 0 || from <= 0) return this
+    val f = to / from
+    return copy(servings = to, grams = grams?.times(f), nutrients = nutrients.scale(f))
+}
+
+/** Lists for logging a food again offer one unit of it, however many were eaten that day. */
+fun Entry.oneUnit() = withServings(1.0)
+
+fun Favorite.oneUnit(): Favorite {
+    val n = servings?.takeIf { it > 0 && it != 1.0 } ?: return this
+    return copy(servings = 1.0, grams = grams?.div(n), nutrients = nutrients.scale(1 / n))
+}
+
 /** A saved food (web app: store.ts Favorite). */
 data class Favorite(val id: String, val name: String, val grams: Double?, val nutrients: Nutrients, val source: String, val barcode: String? = null, val servings: Double? = null) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("grams", grams ?: JSONObject.NULL)

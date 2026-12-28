@@ -647,10 +647,11 @@ const foodLine = (f: { name: string; grams: number | null; nutrients: Nutrients 
     h('small', { class: 'muted block' }, `${fmt(f.nutrients.kcal)} kcal · ${macroText(f.nutrients)}`))
 
 function favoritesFlow() {
-  const favs = store.getFavorites()
+  // Logging again offers one unit, however many were eaten that day.
+  const favs = store.getFavorites().map(oneUnit)
   // Recent: the latest distinct foods from the diary that are not favorites yet.
   const recent: Entry[] = []
-  for (const e of [...store.getEntries()].reverse()) {
+  for (const e of [...store.getEntries()].reverse().map(oneUnit)) {
     if (recent.length >= 20) break
     if (!favs.some((f) => store.sameFood(f, e)) && !recent.some((r) => store.sameFood(r, e))) recent.push(e)
   }
@@ -676,7 +677,11 @@ function favoritesFlow() {
   )
 }
 
-const toFavorite = (e: Entry): store.Favorite => ({ id: uid(), name: e.name, grams: e.grams, nutrients: e.nutrients, source: e.source, barcode: e.barcode, servings: e.servings })
+const oneUnit = <T extends { grams: number | null; nutrients: Nutrients; servings?: number }>(f: T): T =>
+  !f.servings || f.servings === 1 ? f
+    : { ...f, servings: 1, grams: f.grams == null ? null : f.grams / f.servings, nutrients: scale(f.nutrients, 1 / f.servings) }
+
+const toFavorite = (e: Entry): store.Favorite => oneUnit({ id: uid(), name: e.name, grams: e.grams, nutrients: e.nutrients, source: e.source, barcode: e.barcode, servings: e.servings })
 
 const offLink = (code: string) =>
   h('p', {}, h('a', { href: `https://world.openfoodfacts.org/product/${encodeURIComponent(code)}`, target: '_blank', rel: 'noopener noreferrer' }, 'View on Open Food Facts'))
