@@ -130,12 +130,9 @@ fun ContributeForm.withLabel(p: Product): ContributeForm {
 fun looksLikeLoginProblem(message: String): Boolean =
     listOf("credential", "login", "log in", "password", "username", "user_id", "sign in").any { it in message.lowercase() }
 
-/** Why a typed OFF login cannot be saved, or null. OFF wants the username, not the email. */
-fun offLoginProblem(user: String, password: String): String? = when {
-    user.isBlank() || password.isEmpty() -> "Type your Open Food Facts username and password."
-    '@' in user -> "Use your Open Food Facts username, not your email address."
-    else -> null
-}
+/** Why a typed OFF login cannot be saved, or null. OFF accepts the username or the email address. */
+fun offLoginProblem(user: String, password: String): String? =
+    if (user.isBlank() || password.isEmpty()) "Type your Open Food Facts username or email, and your password." else null
 
 /** Checks the form again, then sends it. Never throws (except cancellation); every failure is an [OffResult]. */
 suspend fun submitContribution(api: OffApi, account: OffAccount?, code: String?, form: ContributeForm, photos: OffPhotos): OffResult {

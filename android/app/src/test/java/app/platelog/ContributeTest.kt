@@ -117,7 +117,7 @@ class ContributeTest {
     @Test fun loginHelpers() {
         assertNull(offLoginProblem("sample_user", "secret"))
         assertTrue(offLoginProblem("", "secret") != null && offLoginProblem("a", "") != null)
-        assertTrue(offLoginProblem("someone@example.org", "secret")!!.contains("not your email"))
+        assertNull(offLoginProblem("someone@example.org", "secret")) // Open Food Facts accepts the email too
         assertTrue(looksLikeLoginProblem("no user credentials")); assertTrue(looksLikeLoginProblem("Wrong password"))
         assertFalse(looksLikeLoginProblem("Edit against edit rules"))
     }

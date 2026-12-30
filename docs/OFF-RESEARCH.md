@@ -45,7 +45,7 @@ All are under https://github.com/openfoodfacts/openfoodfacts-server/blob/main/.
 | Param | Meaning |
 |---|---|
 | `code` | Barcode. The only field the API spec marks `required`. `code=new` makes the server assign a code (a handler comment says apps may create products without barcodes). |
-| `user_id`, `password` | Auth. `user_id` is the username, not the email. |
+| `user_id`, `password` | Auth. `user_id` is the username or the email (`init_user` in `Users.pm` looks an address up). |
 | `lc` | Interface language, 2 letters. It decides the language of `product_name`, `categories` and similar fields when the unsuffixed form is sent. |
 | `cc` | Country code (read in the handler; used to infer language). |
 | `lang` | Main language of the product (2 letters). |
@@ -193,7 +193,7 @@ Mobile (HttpURLConnection) gotchas:
 - Success is judged from the JSON body (`status` and `status_verbose`), not the HTTP code.
 - Queue and retry writes (as OFF recommends).
 - Send the same `lc=th` and `product_name_th` consistently. Do not put the Thai name in the unsuffixed `product_name` unless `lc=th`.
-- `user_id` must be the username, not the email.
+- `user_id` may be the username or the email.
 - The app should not embed one shared OFF password in an open-source APK where anyone can extract it. Per-user OFF accounts, or a small proxy that holds the shared account's credentials, are the safer options. This is my inference from the auth model, not an OFF statement.
 - Barcodes: the server normalises (`normalize_code`). Send the full EAN-13 digits.
 
