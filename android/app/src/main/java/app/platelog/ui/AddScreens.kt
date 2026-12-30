@@ -411,7 +411,7 @@ fun ReviewScreen(s: UiState, vm: AppViewModel) {
         if (editing != null) SoftButton("🗑️ Delete this food", p.proteinBg, Modifier.fillMaxWidth()) { confirmDelete = true }
     }
     // A scanned product whose data looks wrong: the only way to correct it is to photograph its label. Pinned to the bottom.
-    if (a.source == "barcode" && editing == null) BottomLinks("Wrong data?" to { vm.labelFor(a.barcode) })
+    if (a.source == "barcode" && editing == null) BottomLinks("Wrong data?" to { vm.labelFor(a.barcode, drafts.firstOrNull()?.name.orEmpty()) })
     }
 
     if (confirmDelete && editing != null) {

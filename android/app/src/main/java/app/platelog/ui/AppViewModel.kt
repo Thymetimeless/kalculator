@@ -62,6 +62,7 @@ data class AddState(
     val barcode: String? = null,
     val notFound: String? = null, // a code Open Food Facts could not give us values for; the barcode card shows why
     val notFoundNoValues: Boolean = false, // true: the product exists but has no nutrition values
+    val keepName: String? = null, // the food being corrected from its label keeps the name it had
     val autostart: String? = null, // "camera", "scan" or "label": start it as soon as the add screen opens
     val editing: Entry? = null, // set when the review screen edits a logged entry
     val results: List<Product>? = null, // Open Food Facts search results
@@ -315,7 +316,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             setAdd { it.copy(error = "That code has no product number. Scan the barcode on the pack.") }
             return@launch
         }
-        setAdd { it.copy(working = "Looking up $code", error = null, notFound = null, notFoundNoValues = false) }
+        setAdd { it.copy(working = "Looking up $code", error = null, notFound = null, notFoundNoValues = false, keepName = null) }
         try {
             val p = OpenFoodFacts.lookup(code)
             val grams = p?.defaultGrams() ?: 100.0
@@ -338,7 +339,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Review one food (a favorite, a recent food, an idea or a search result) before logging it. */
     fun pick(item: FoodItem, source: String, barcode: String? = null, notes: String = "") {
-        setAdd { it.copy(items = listOf(item.copy(offCode = item.offCode ?: barcode)), notes = notes, source = source, barcode = barcode, error = null, editing = null) }
+        setAdd { it.copy(items = listOf(item.copy(offCode = item.offCode ?: barcode)), notes = notes, source = source, barcode = barcode, error = null, editing = null, keepName = null) }
         open(Screen.Review)
     }
 
@@ -450,8 +451,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Back to the add screen to photograph the label of a product Open Food Facts does not know. */
-    fun labelFor(code: String?) {
-        setAdd { it.copy(autostart = "label", barcode = code, items = emptyList()) }
+    fun labelFor(code: String?, name: String) {
+        setAdd { it.copy(autostart = "label", barcode = code, items = emptyList(), keepName = name.ifBlank { null }) }
         open(Screen.Add)
     }
 
@@ -465,7 +466,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 setAdd { it.copy(working = null, error = "No nutrition table found. Take the photo straight on, close to the table.") }
             } else {
                 setAdd { it.copy(working = null) }
-                pick(FoodItem(p.displayName(), p.defaultGrams(), p.nutrientsFor(p.defaultGrams()) ?: Nutrients.ZERO, servings = p.servingGrams?.let { 1.0 }, servingGrams = p.servingGrams), "label",
+                pick(FoodItem(_state.value.add.keepName ?: p.displayName(), p.defaultGrams(), p.nutrientsFor(p.defaultGrams()) ?: Nutrients.ZERO, servings = p.servingGrams?.let { 1.0 }, servingGrams = p.servingGrams), "label",
                     code.ifEmpty { null }, productNotes(p).ifEmpty { "Values read from the label. Check them." })
             }
         } catch (e: Exception) {
