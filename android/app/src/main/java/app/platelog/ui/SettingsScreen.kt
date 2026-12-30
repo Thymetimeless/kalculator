@@ -147,15 +147,18 @@ fun SettingsScreen(s: UiState, vm: AppViewModel) {
             Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(p.card).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            Text("Open Food Facts", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = p.text)
+            Text(s.offUser?.let { "Signed in as $it" } ?: "Add missing products to the open food database.", color = p.muted)
+            OutlinedButton(onClick = { vm.openFoodFacts() }, modifier = Modifier.fillMaxWidth()) { Text("Open my page") }
+        }
+
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(p.card).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Text("Account", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = p.text)
             Text("Signed in as ${s.username ?: "…"}", color = p.muted)
             Text(s.server, color = p.muted, fontSize = 13.sp)
-            s.offUser?.let { off ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Open Food Facts: signed in as $off", color = p.muted, modifier = Modifier.weight(1f))
-                    TextButton({ vm.signOutOff() }) { Text("Sign out", color = p.danger, fontWeight = FontWeight.Bold) }
-                }
-            }
             OutlinedButton(onClick = { confirmSignOut = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("Sign out", color = p.danger, fontWeight = FontWeight.Bold)
             }

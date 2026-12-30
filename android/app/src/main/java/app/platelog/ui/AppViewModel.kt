@@ -22,6 +22,9 @@ import kotlinx.coroutines.CancellationException
 import app.platelog.data.OpenFoodFacts
 import app.platelog.data.Favorite
 import app.platelog.data.OffAccountStore
+import app.platelog.data.OffSent
+import app.platelog.data.addSent
+import app.platelog.data.readSent
 import app.platelog.data.OffApi
 import app.platelog.data.OffClient
 import app.platelog.data.OffResult
@@ -46,7 +49,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 
-enum class Screen { Loading, Login, Today, History, Settings, Add, Review, Ideas, Contribute }
+enum class Screen { Loading, Login, Today, History, Settings, Add, Review, Ideas, Contribute, FoodFacts }
 
 /** A photo waiting to be analyzed: the JPEG sent to the AI and a small preview. */
 class Photo(val jpegBase64: String, val preview: Bitmap)
@@ -98,6 +101,7 @@ data class UiState(
     val checkFoodFacts: Boolean = false, // look described meals up in Open Food Facts
     val add: AddState = AddState(),
     val offUser: String? = null, // the saved Open Food Facts username (never the password)
+    val offSent: List<OffSent> = emptyList(), // products this account added from this phone
 )
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -377,6 +381,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- Open Food Facts contribution ----------
+    fun openFoodFacts() {
+        val user = offAccount.get()?.user
+        val sent = readSent(prefs.getString(OFF_SENT, null)).filter { it.user.equals(user, true) }
+        contribute.error = null
+        _state.update { it.copy(screen = Screen.FoodFacts, offUser = user, offSent = sent) }
+    }
+
     fun saveOffLogin() {
         val c = contribute
         val problem = offLoginProblem(c.loginUser, c.loginPassword)
@@ -384,7 +395,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (problem != null) return
         offAccount.save(c.loginUser, c.loginPassword)
         c.loginPassword = ""; c.loginError = null; c.loginProblem = false; c.error = null
-        _state.update { it.copy(offUser = offAccount.get()?.user) }
+        val user = offAccount.get()?.user
+        _state.update { it.copy(offUser = user, offSent = readSent(prefs.getString(OFF_SENT, null)).filter { sent -> sent.user.equals(user, true) }) }
     }
 
     fun signOutOff() {
@@ -428,7 +440,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 submitContribution(offApi, offAccount.get(), c.code, c.form, jpegs)
             }
             when (result) {
-                OffResult.Ok -> c.sent = true
+                OffResult.Ok -> {
+                    c.sent = true
+                    val user = offAccount.get()?.user
+                    val code = c.code
+                    if (user != null && code != null) {
+                        val item = OffSent(user, code, c.form.name.trim(), c.form.brands.trim(), LocalDate.now().toString())
+                        prefs.edit().putString(OFF_SENT, addSent(prefs.getString(OFF_SENT, null), item)).apply()
+                    }
+                }
                 is OffResult.Rejected -> { c.error = result.message; c.loginProblem = looksLikeLoginProblem(result.message) }
                 is OffResult.Network -> c.error = "${result.message} Nothing was lost; you can try again."
             }
@@ -561,6 +581,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         const val MAX_PHOTOS = 3
         private const val USER = "username"
+        private const val OFF_SENT = "off_sent"
         private const val CHECK_OFF = "check_food_facts"
         /** A number as recorded, not rounded to whole units: 0.1 stays 0.1, 54.0 shows as 54 (at most 2 decimals). */
         fun fmt(v: Double): String =

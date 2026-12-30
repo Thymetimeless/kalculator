@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.platelog.data.OffBasis
 
-private const val OFF_SIGNUP_URL = "https://world.openfoodfacts.org/cgi/user.pl"
+internal const val OFF_SIGNUP_URL = "https://world.openfoodfacts.org/cgi/user.pl"
 
 /**
  * "Add to Open Food Facts". Not testable here (no emulator): the form state is Compose snapshot state in the ViewModel
@@ -79,7 +79,7 @@ fun ContributeScreen(s: UiState, vm: AppViewModel) {
 }
 
 @Composable
-private fun SignInCard(vm: AppViewModel, m: ContributeModel) {
+internal fun SignInCard(vm: AppViewModel, m: ContributeModel) {
     val p = LocalPalette.current
     ModeCard("🔑", "Open Food Facts account", p.skyBg) {
         Text("Open Food Facts is a free, open database. Adding a product needs your own free account.", color = p.text)

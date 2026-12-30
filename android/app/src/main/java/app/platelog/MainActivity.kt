@@ -28,6 +28,7 @@ import app.platelog.ui.ContributeScreen
 import app.platelog.ui.ReviewScreen
 import app.platelog.ui.IdeasScreen
 import app.platelog.ui.HistoryScreen
+import app.platelog.ui.FoodFactsScreen
 import app.platelog.ui.LocalPalette
 import app.platelog.ui.LoginScreen
 import app.platelog.ui.PlateLogTheme
@@ -75,6 +76,7 @@ class MainActivity : ComponentActivity() {
                     Screen.Review -> ReviewScreen(s, vm)
                     Screen.Ideas -> IdeasScreen(s, vm)
                     Screen.Contribute -> ContributeScreen(s, vm)
+                    Screen.FoodFacts -> FoodFactsScreen(s, vm)
                 }
                 }
             }
